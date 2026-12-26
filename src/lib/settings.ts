@@ -1,5 +1,7 @@
 import {invoke} from '@tauri-apps/api/core'
 
+import {generateScriptLocal} from './local-llm'
+
 export const SETTINGS_VERSION = 2
 
 export interface AppSettings {
@@ -28,17 +30,13 @@ export async function invokeGenerateScript(
 		mode === 'similar' && similarTopic ? similarTopic : topic
 
 	if (settings.apiProvider === 'local') {
-		const isAndroid = /android/i.test(navigator.userAgent)
-		if (isAndroid) {
-			const {generateScript} = await import('./litert-lm')
-			return generateScript({
-				topic: effectiveTopic,
-				quality: settings.quality,
-				style: settings.style,
-				linkContent: linkContent || undefined,
-				mode: mode || undefined,
-			})
-		}
+		return generateScriptLocal({
+			topic: effectiveTopic,
+			quality: settings.quality,
+			style: settings.style,
+			linkContent: linkContent || undefined,
+			mode: mode || undefined,
+		})
 	}
 
 	try {

@@ -85,7 +85,7 @@ import { getUsage, checkQuota, incrementUsage, getQuotaDisplay, resetQuota, form
       await loadHistory();
       // Prewarm the MediaPipe WASM runtime so the first local model load
       // only pays the model-download cost, not WASM init (~1-3s on mobile).
-      if (settings.apiProvider === 'local') {
+      if (isAndroid && settings.apiProvider === 'local') {
         try {
           const {preloadWasm} = await import('./lib/litert-lm');
           await preloadWasm();

@@ -11,7 +11,7 @@ This document provides comprehensive instructions and guidelines for AI agents w
 - **Frontend**: Svelte 5 + TypeScript + Vite
 - **Backend/Desktop**: Tauri v2 (Rust)
 - **TTS**: Microsoft Edge TTS (WebSocket) with Web Speech fallback
-- **AI Integration**: Kilo Gateway, OpenCode AI, Google Gemini (optional)
+- **AI Integration**: Kilo Gateway, OpenCode AI, Google Gemini (optional), plus local AI (desktop llama.cpp, Android MediaPipe)
 - **Database**: Dexie (IndexedDB wrapper)
 - **Package Manager**: Bun
 
@@ -19,7 +19,7 @@ This document provides comprehensive instructions and guidelines for AI agents w
 
 ## Useful Commands
 
-All commands are run from the `ai-radio` directory (`D:\repos\ai-radio\ai-radio`).
+All commands are run from the repository root.
 
 ### Development
 
@@ -118,6 +118,8 @@ ai-radio/
 │   ├── lib/
 │   │   ├── db.ts               # Dexie IndexedDB wrapper
 │   │   ├── edge-tts-client.ts  # Edge TTS WebSocket client
+│   │   ├── local-llm.ts        # Desktop sidecar + Android MediaPipe routing
+│   │   ├── litert-lm.ts        # Android MediaPipe `.task` runtime
 │   │   └── settings.ts         # Settings management + LLM script generation
 │   └── vite-env.d.ts
 ├── src-tauri/
@@ -148,6 +150,7 @@ ai-radio/
 - The app uses **Svelte 5 runes** syntax (`$state`, `$derived`, `$effect`) — avoid Svelte 4 options API.
 - Settings and episodes persist via **IndexedDB (Dexie)** and **localStorage**.
 - All audio is generated client-side using **Edge TTS** or **Web Speech API**.
+- Local LLM is platform-specific: desktop uses GGUF + `llama-server`; Android uses MediaPipe `.task` models. Do not show the MediaPipe manager on desktop or the GGUF manager on Android.
 
 ### State Management
 
@@ -181,7 +184,8 @@ ai-radio/
 
 ### Security
 
-- CSP is disabled (`"csp": null`) in tauri.conf.json for development. Review before production.
+- CSP in `tauri.conf.json` must allow MediaPipe WASM from `cdn.jsdelivr.net` (`script-src`, `worker-src`, `wasm-unsafe-eval`) or packaged Android local AI cannot load.
+- Windows llama-server binaries are packaged through `src-tauri/tauri.windows.conf.json` resources. Do not restore global `externalBin`; that previously broke the Android build.
 - API keys stored in localStorage are not encrypted — consider this for production.
 - Edge TTS uses a hardcoded token (`VITE_EDGE_TTS_TOKEN`) — this is a known public token.
 
@@ -287,3 +291,7 @@ Du bist ein erfahrener Radio-Moderator für ein Tech- und Infotainment-Radio. De
 - Tauri: 2.x (not 1.x)
 - Dexie: 4.x (not 3.x)
 - Bun: >=1.3.0 required
+
+## Current work
+
+- Branch `cursor/restore-local-ai-2927`: restore desktop GGUF local AI, keep Android MediaPipe, package Windows llama-server, and document both paths.
