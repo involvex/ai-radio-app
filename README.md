@@ -7,7 +7,7 @@ A cross-platform desktop/mobile application that generates short, conversational
 ## Features
 
 - **Radio Script Generation** - Transform any topic or URL into a natural-sounding radio script
-- **On-Device AI** - Run LLMs locally via llama.cpp (fully offline, no API key required)
+- **On-Device AI** - Desktop uses llama.cpp GGUF models; Android uses MediaPipe `.task` models (fully offline, no API key required)
 - **Cloud LLM Providers** - Kilo Gateway, OpenCode AI, Google Gemini (optional)
 - **Text-to-Speech** - Microsoft Edge TTS with high-quality neural voices
 - **Multiple Styles** - Tech, casual, academic, entertaining, news, podcast modes
@@ -62,42 +62,54 @@ bun run tauri build --target arm64-v8a-linux-android
 
 ## On-Device AI (Local LLM)
 
-AI Radio includes built-in support for running LLMs locally via **llama.cpp**. This enables fully offline radio script generation without any API keys.
+AI Radio can generate radio scripts fully offline. Desktop and Android use different local runtimes.
 
-### How It Works
+### Desktop (Windows): llama.cpp
 
-1. The app bundles `llama-server` as a Tauri sidecar
-2. GGUF models are downloaded to the app's data directory
-3. The local LLM runs on port 8080 while the app is active
-4. Scripts are generated using the same prompt engineering as cloud providers
+1. The Windows build packages `llama-server` and its DLLs under `binaries/`
+2. GGUF models are downloaded to the app data directory
+3. Select a model in **Settings**, then press **START** so the local server listens on port 8080
+4. Script generation uses the running sidecar; no API key is required
+
+### Android: MediaPipe
+
+1. Local inference runs in the WebView through MediaPipe and WebGPU
+2. Download a `.task` model in **Settings**, or import a custom `.task` file/URL
+3. Models are cached in the WebView Cache API after the first download
+4. If WebGPU or the model is unavailable, generation falls back to the offline template script
 
 ### Getting Started with Local AI
 
 1. Open AI Radio and go to **Settings**
-2. Select **"Local (llama.cpp)"** as the AI provider
-3. Download a model using the built-in model manager, or pick an existing `.gguf` file
-4. The server starts automatically when you generate a script
+2. Select **"Local LLM (Offline)"** as the AI provider
+3. Desktop: download or pick a `.gguf` file, then press **START**
+4. Android: download or pick a `.task` file and wait until status is **READY**
 
-### Recommended Models
+### Recommended Desktop Models
 
-| Model                 | Size | RAM Required | Quality                |
-| --------------------- | ---- | ------------ | ---------------------- |
-| Qwen2.5-1.5B-Instruct | 1.5B | ~2 GB        | Good for short scripts |
-| Qwen2.5-3B-Instruct   | 3B   | ~4 GB        | Better coherence       |
-| Llama-3.2-3B-Instruct | 3B   | ~4 GB        | Great for English      |
-| Gemma-2-2B-IT         | 2B   | ~3 GB        | Fast, multilingual     |
+| Model        | Size | RAM Required | Quality                    |
+| ------------ | ---- | ------------ | -------------------------- |
+| Gemma 3 1B   | 1B   | ~2 GB        | Recommended, good German   |
+| Qwen3 1.7B   | 1.7B | ~2 GB        | Strong multilingual        |
+| Llama 3.2 3B | 3B   | ~4 GB        | Highest quality of the set |
 
-Models are stored in:
+### Recommended Android Models
+
+| Model           | Format  | Size    | Quality                  |
+| --------------- | ------- | ------- | ------------------------ |
+| Gemma 3 270M    | `.task` | ~350 MB | Smallest, weaker devices |
+| Gemma 3 1B int4 | `.task` | ~700 MB | Recommended              |
+| Gemma 3 1B int8 | `.task` | ~1 GB   | Higher quality           |
+
+Desktop models are stored in:
 
 - **Windows**: `%APPDATA%\com.airoadio.desktop\models\`
 - **Linux**: `~/.local/share/com.airoadio.desktop/models/`
 
 ### Model Sources
 
-Download GGUF models from:
-
-- [Hugging Face - GGUF](https://huggingface.co/models?sort=trending&search=gguf)
-- [TheBloke's Models](https://huggingface.co/TheBloke)
+- Desktop GGUF: [Hugging Face - GGUF](https://huggingface.co/models?sort=trending&search=gguf)
+- Android `.task`: [litert-community/Gemma3-1B-IT](https://huggingface.co/litert-community/Gemma3-1B-IT) (`*-web.task`)
 
 ## Cloud LLM Setup (Optional)
 
@@ -176,6 +188,8 @@ ai-radio/
 │   └── lib/
 │       ├── db.ts               # Dexie IndexedDB wrapper
 │       ├── edge-tts-client.ts  # Edge TTS WebSocket client
+│       ├── local-llm.ts        # Desktop GGUF / Android MediaPipe routing
+│       ├── litert-lm.ts        # Android MediaPipe LLM wrapper
 │       └── settings.ts         # Settings management + LLM integration
 ├── src-tauri/
 │   ├── src/

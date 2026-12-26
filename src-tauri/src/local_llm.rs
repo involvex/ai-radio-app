@@ -54,9 +54,10 @@ pub async fn start_local_llm(
         }
     };
 
-    let sidecar_command = app
-        .shell()
-        .command(&binary_path);
+    let mut sidecar_command = app.shell().command(&binary_path);
+    if let Some(parent) = PathBuf::from(&binary_path).parent() {
+        sidecar_command = sidecar_command.current_dir(parent);
+    }
 
     let args = vec![
         "--model".to_string(),
@@ -270,19 +271,26 @@ fn resolve_llama_server_path(app: &AppHandle) -> Result<String, String> {
 
     let binary_name = format!("llama-server{}{}", target_triple_suffix(), extension);
 
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|dir| dir.to_path_buf()));
+    let resource_dir = app.path().resource_dir().ok();
+
     // Try multiple possible locations
-    let possible_paths = vec![
+    let mut possible_paths = vec![
         // Development path: src-tauri/binaries/
         PathBuf::from("src-tauri/binaries").join(&binary_name),
         // Relative to current dir
         PathBuf::from("binaries").join(&binary_name),
-        // Resource dir (for bundled apps)
-        app.path()
-            .resource_dir()
-            .ok()
-            .map(|p| p.join("binaries").join(&binary_name))
-            .unwrap_or_default(),
     ];
+    if let Some(dir) = resource_dir {
+        possible_paths.push(dir.join("binaries").join(&binary_name));
+        possible_paths.push(dir.join(&binary_name));
+    }
+    if let Some(dir) = exe_dir {
+        possible_paths.push(dir.join("binaries").join(&binary_name));
+        possible_paths.push(dir.join(&binary_name));
+    }
 
     for path in &possible_paths {
         if path.exists() {
